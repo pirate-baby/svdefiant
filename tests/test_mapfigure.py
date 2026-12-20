@@ -1,5 +1,4 @@
 import base64
-import json
 import xml.etree.ElementTree as ET
 
 import mapfigure
@@ -90,9 +89,9 @@ def test_render_svg_falls_back_when_tiles_fail(failing_tiles):
     assert root.find(f"{SVG}polyline[@class='route']") is not None
 
 
-def test_cli_render_writes_svg(tmp_path, fake_tiles):
+def test_cli_writes_svg(tmp_path, fake_tiles):
     out = tmp_path / "m.svg"
-    rc = mapfigure.main(["render", "--here", "38.9784,-76.4922,Annapolis",
+    rc = mapfigure.main(["--here", "38.9784,-76.4922,Annapolis",
                          "--dest", "38.7854,-76.2244,St. Michaels",
                          "--dest", "38.3218,-76.4547",
                          "--width", "600", "--height", "400", "--out", str(out)],
@@ -102,28 +101,3 @@ def test_cli_render_writes_svg(tmp_path, fake_tiles):
     assert root.get("width") == "600"
     assert len(root.findall(f"{SVG}g[@class='destination']")) == 2
     assert "St. Michaels" in "".join(root.itertext())
-
-
-def test_whats_next_mode_reads_planner_data(tmp_path, fake_tiles):
-    planner = tmp_path / "planner.json"
-    planner.write_text(json.dumps({"here": ANNAPOLIS, "destinations": [SOLOMONS, NORFOLK],
-                                   "days": []}))
-    out = tmp_path / "assets" / "generated" / "whats-next-map.svg"
-    rc = mapfigure.main(["whats-next", "--planner", str(planner), "--out", str(out)],
-                        fetch_tile=fake_tiles)
-    assert rc == 0
-    root = ET.fromstring(out.read_text())
-    texts = ["".join(t.strip() for t in g.itertext()) for g in root.findall(f"{SVG}g[@class='destination']")]
-    assert texts == ["1Solomons", "2Norfolk"]
-
-
-def test_whats_next_mode_without_here_writes_nothing(tmp_path, fake_tiles):
-    planner = tmp_path / "planner.json"
-    planner.write_text(json.dumps({"days": []}))
-    out = tmp_path / "whats-next-map.svg"
-    out.write_text("stale")
-    rc = mapfigure.main(["whats-next", "--planner", str(planner), "--out", str(out)],
-                        fetch_tile=fake_tiles)
-    assert rc == 0
-    assert not out.exists()
-    assert fake_tiles.calls == []

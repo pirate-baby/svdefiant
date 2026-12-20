@@ -9,15 +9,16 @@ If tiles can't be fetched the map still renders on a plain water background.
 
 Standard library only.
 
-    mapfigure.py render --here 38.97,-76.49,Annapolis \
-        --dest 38.78,-76.22,"St. Michaels" --out map.svg
-    mapfigure.py whats-next   # data/planner.json → assets/figures/whats-next-map.svg
+    python3 scripts/mapfigure.py --here 38.97,-76.49,Annapolis \
+        --dest 38.78,-76.22,"St. Michaels" --dest 38.32,-76.45,Solomons \
+        --out content/planner/map.svg
+
+then place it on a page with the `map` shortcode: {{</* map src="map.svg" */>}}
 """
 from __future__ import annotations
 
 import argparse
 import base64
-import json
 import math
 import sys
 import urllib.request
@@ -32,9 +33,6 @@ USER_AGENT = "svdefiant-mapfigure/0.1 (+https://svdefiant.com)"
 ATTRIBUTION = "© OpenStreetMap contributors"
 WATER = "#aad3df"
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-PLANNER_FILE = REPO_ROOT / "data" / "planner.json"
-WHATS_NEXT_MAP = REPO_ROOT / "assets" / "figures" / "whats-next-map.svg"
 
 TileFetcher = Callable[[int, int, int], "bytes | None"]
 
@@ -160,45 +158,20 @@ def parse_point(spec: str) -> dict:
     return {"lat": float(lat), "lon": float(lon), "name": rest[0] if rest else None}
 
 
-def write_whats_next_map(planner: Path = PLANNER_FILE, out: Path = WHATS_NEXT_MAP,
-                         fetch_tile: TileFetcher = fetch_osm_tile) -> bool:
-    """Render the What's Next map from planner data. False if no current position."""
-    data = json.loads(Path(planner).read_text()) if Path(planner).exists() else {}
-    here = data.get("here")
-    out = Path(out)
-    if not here:
-        out.unlink(missing_ok=True)
-        return False
-    svg = render_map_svg(here, data.get("destinations") or [], fetch_tile=fetch_tile)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(svg)
-    return True
-
-
 def main(argv: list[str] | None = None, fetch_tile: TileFetcher = fetch_osm_tile) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    sub = p.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("render", help="ad-hoc map from points on the command line")
-    r.add_argument("--here", required=True, type=parse_point, help="LAT,LON[,LABEL]")
-    r.add_argument("--dest", action="append", default=[], type=parse_point,
+    p.add_argument("--here", required=True, type=parse_point, help="LAT,LON[,LABEL]")
+    p.add_argument("--dest", action="append", default=[], type=parse_point,
                    help="LAT,LON[,LABEL]; repeat in visit order")
-    r.add_argument("--width", type=int, default=800)
-    r.add_argument("--height", type=int, default=450)
-    r.add_argument("--out", required=True, type=Path)
-    w = sub.add_parser("whats-next", help="render the What's Next page map from planner data")
-    w.add_argument("--planner", type=Path, default=PLANNER_FILE)
-    w.add_argument("--out", type=Path, default=WHATS_NEXT_MAP)
+    p.add_argument("--width", type=int, default=800)
+    p.add_argument("--height", type=int, default=450)
+    p.add_argument("--out", required=True, type=Path)
     args = p.parse_args(argv)
 
-    if args.cmd == "render":
-        args.out.parent.mkdir(parents=True, exist_ok=True)
-        args.out.write_text(render_map_svg(args.here, args.dest, args.width, args.height,
-                                           fetch_tile=fetch_tile))
-        print(f"wrote {args.out}")
-    elif write_whats_next_map(args.planner, args.out, fetch_tile=fetch_tile):
-        print(f"wrote {args.out}")
-    else:
-        print("no current position in planner data; skipped map", file=sys.stderr)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(render_map_svg(args.here, args.dest, args.width, args.height,
+                                       fetch_tile=fetch_tile))
+    print(f"wrote {args.out}")
     return 0
 
 

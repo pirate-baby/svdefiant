@@ -1,178 +1,41 @@
 {{ define "main" }}
-  {{ $p := .Site.Data.planner }}
   <style>
-    .wn-section { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-    .wn-section h1 {
-      font-size: 1.9rem; font-weight: 800; line-height: 1.1;
-      color: var(--g-h-color, #334155); margin: 0;
-    }
-    :is(.dark) .wn-section h1 { color: #e2e8f0; }
-    .wn-section h2 {
-      font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
-      color: #475569; margin: 1.75rem 0 0.6rem;
-    }
-    :is(.dark) .wn-section h2 { color: #94a3b8; }
-    .wn-meta { margin-top: 0.35rem; font-size: 0.85rem; color: #64748b; }
+    .wn { max-width: 860px; margin: 0 auto; padding: 2rem 1rem 3rem; }
+    .wn-head { border-bottom: 1px solid #e2e8f0; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+    :is(.dark) .wn-head { border-color: #334155; }
+    .wn-head h1 { font-size: 2.25rem; font-weight: 800; line-height: 1.1; color: #334155; margin: 0; }
+    :is(.dark) .wn-head h1 { color: #e2e8f0; }
+    .wn-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.5rem; font-size: 0.9rem; color: #64748b; }
     :is(.dark) .wn-meta { color: #94a3b8; }
-    .wn-note { padding: 1rem; color: #64748b; font-size: 0.9rem; text-align: center;
-      border: 1px dashed #cbd5e1; border-radius: 0.4rem; }
-    :is(.dark) .wn-note { color: #94a3b8; border-color: #334155; }
-
-    /* route map figure */
-    .wn-map { margin: 0; }
-    .wn-map img { width: 100%; height: auto; border-radius: 0.4rem; border: 1px solid #e2e8f0; display: block; }
-    :is(.dark) .wn-map img { border-color: #1f2937; }
-    .wn-map figcaption { margin-top: 0.4rem; font-size: 0.85rem; color: #475569; }
-    :is(.dark) .wn-map figcaption { color: #cbd5e1; }
-    .wn-map ol { display: inline; padding: 0; margin: 0; list-style: none; }
-    .wn-map ol li { display: inline; }
-    .wn-map ol li + li::before { content: " → "; color: #94a3b8; }
-
-    /* next milestone tile */
-    .wn-milestone { border: 1px solid #e2e8f0; border-radius: 0.4rem; padding: 0.9rem 1rem; background: #fff; }
-    :is(.dark) .wn-milestone { background: #0f172a; border-color: #1f2937; }
-    .wn-milestone .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; }
-    .wn-milestone .title { font-size: 1.25rem; font-weight: 800; color: #1e293b; text-decoration: none; }
-    :is(.dark) .wn-milestone .title { color: #e2e8f0; }
-    .wn-milestone .due { font-size: 0.85rem; color: #64748b; }
-    :is(.dark) .wn-milestone .due { color: #94a3b8; }
-    .wn-milestone .countdown { margin-left: auto; font-weight: 700; color: #1e3a8a; font-variant-numeric: tabular-nums; }
-    :is(.dark) .wn-milestone .countdown { color: #93c5fd; }
-    .wn-milestone .countdown.overdue { color: #b91c1c; }
-    :is(.dark) .wn-milestone .countdown.overdue { color: #fca5a5; }
-    .wn-bar { margin-top: 0.6rem; height: 0.6rem; border-radius: 0.3rem; background: #e2e8f0; overflow: hidden; }
-    :is(.dark) .wn-bar { background: #1f2937; }
-    .wn-bar > span { display: block; height: 100%; background: #2563eb; }
-    .wn-milestone .count { margin-top: 0.35rem; font-size: 0.8rem; color: #475569; font-variant-numeric: tabular-nums; }
-    :is(.dark) .wn-milestone .count { color: #cbd5e1; }
-
-    /* next up list */
-    .wn-day { margin-bottom: 1rem; }
-    .wn-day-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; font-weight: 700; color: #1e293b; margin-bottom: 0.35rem; }
-    :is(.dark) .wn-day-head { color: #e2e8f0; }
-    .wn-day-head .wx { font-weight: 500; font-size: 0.8rem; color: #64748b; }
-    :is(.dark) .wn-day-head .wx { color: #94a3b8; }
-    .wn-event { display: inline-block; font-size: 0.72rem; padding: 0.1rem 0.4rem; border-radius: 0.25rem;
-      background: #fde68a; color: #78350f; margin: 0 0.25rem 0.35rem 0; }
-    :is(.dark) .wn-event { background: #422006; color: #fde68a; }
-    .wn-event.soft { background: #e0e7ff; color: #3730a3; }
-    :is(.dark) .wn-event.soft { background: #1e1b4b; color: #c7d2fe; }
-    .wn-card { display: block; padding: 0.45rem 0.6rem; border-radius: 0.3rem; background: #f1f5f9;
-      margin-bottom: 0.35rem; text-decoration: none; color: inherit; border-left: 3px solid #94a3b8; }
-    :is(.dark) .wn-card { background: #111827; border-left-color: #475569; }
-    .wn-card:hover { background: #e2e8f0; }
-    :is(.dark) .wn-card:hover { background: #1f2937; }
-    .wn-card.p-p0 { border-left-color: #b91c1c; }
-    .wn-card.p-p1 { border-left-color: #ea580c; }
-    .wn-card.p-p2 { border-left-color: #ca8a04; }
-    .wn-card.p-p3 { border-left-color: #16a34a; }
-    .wn-card .num { font-size: 0.7rem; color: #64748b; font-weight: 600; }
-    :is(.dark) .wn-card .num { color: #94a3b8; }
-    .wn-card .title { font-size: 0.92rem; font-weight: 600; line-height: 1.25; color: #1e293b; margin: 0.1rem 0 0.3rem; }
-    :is(.dark) .wn-card .title { color: #e2e8f0; }
-    .wn-chips { display: flex; flex-wrap: wrap; gap: 0.2rem; }
-    .wn-chip { font-size: 0.65rem; padding: 0.05rem 0.35rem; border-radius: 0.2rem; background: #cbd5e1; color: #334155; line-height: 1.4; }
-    :is(.dark) .wn-chip { background: #334155; color: #cbd5e1; }
-    .wn-chip.warn { background: #fed7aa; color: #7c2d12; }
-    :is(.dark) .wn-chip.warn { background: #431407; color: #fed7aa; }
+    .wn-meta .here { font-weight: 600; color: #1e3a8a; }
+    :is(.dark) .wn-meta .here { color: #93c5fd; }
+    .wn-body h2 {
+      font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: #475569; margin: 2rem 0 0.6rem;
+    }
+    :is(.dark) .wn-body h2 { color: #94a3b8; }
+    .wn-body ul, .wn-body ol { list-style: none; padding: 0; margin: 0; }
+    .wn-body li {
+      padding: 0.55rem 0.75rem; margin-bottom: 0.4rem; border-radius: 0.35rem;
+      background: #f1f5f9; border-left: 3px solid #2563eb; color: #1e293b;
+    }
+    :is(.dark) .wn-body li { background: #111827; border-left-color: #60a5fa; color: #e2e8f0; }
+    .wn-body p { margin: 0.5rem 0; color: #334155; }
+    :is(.dark) .wn-body p { color: #cbd5e1; }
+    .wn-body a { color: #1d4ed8; text-decoration: underline; }
+    :is(.dark) .wn-body a { color: #93c5fd; }
   </style>
 
-  <section class="wn-section">
-    <header>
-      <h1>What's Next</h1>
-      {{ with $p }}
-        <div class="wn-meta">
-          {{ with .here }}{{ with .name }}Currently at {{ . }} · {{ end }}{{ end }}
-          refreshed {{ dateFormat "Jan 2 15:04 MST" .generated_at }}
-        </div>
-      {{ end }}
+  <section class="wn">
+    <header class="wn-head">
+      <h1>{{ .Title | emojify }}</h1>
+      <div class="wn-meta">
+        {{ with .Params.location }}<span class="here">📍 {{ . }}</span>{{ end }}
+        {{ if not .Lastmod.IsZero }}<span>Updated {{ .Lastmod | time.Format ":date_medium" }}</span>{{ end }}
+      </div>
     </header>
-
-    {{ if not $p }}
-      <p class="wn-note">No plan published yet. Run <code>defiant planner publish --push</code>.</p>
-    {{ else }}
-
-      <h2>Where we're headed</h2>
-      {{ $map := resources.Get "figures/whats-next-map.svg" }}
-      {{ if and $map $p.here }}
-        <figure class="wn-map">
-          <img src="{{ $map.RelPermalink }}" width="800" height="450" loading="lazy" decoding="async"
-               alt="Map of the boat's current position and upcoming destinations">
-          {{ with $p.destinations }}
-            <figcaption>
-              <ol>
-                <li>{{ default "Here" $p.here.name }}</li>
-                {{ range . }}<li>{{ .name }}</li>{{ end }}
-              </ol>
-            </figcaption>
-          {{ end }}
-        </figure>
-      {{ else }}
-        <p class="wn-note">Route map unavailable — no current position published yet.</p>
-      {{ end }}
-
-      {{ with $p.next_milestone }}
-        {{ $due := time .due_on }}
-        {{ $daysLeft := int (math.Ceil (div (float (sub $due.Unix now.Unix)) 86400)) }}
-        {{ $total := int (add .open_issues .closed_issues) }}
-        {{ $pct := 0 }}
-        {{ if gt $total 0 }}{{ $pct = int (div (mul .closed_issues 100) $total) }}{{ end }}
-        <h2>Next milestone</h2>
-        <div class="wn-milestone">
-          <div class="head">
-            <a class="title" href="{{ .url }}" target="_blank" rel="noopener">{{ .title }}</a>
-            <span class="due">due {{ dateFormat "Mon Jan 2, 2006" $due }}</span>
-            {{ if lt $daysLeft 0 }}
-              <span class="countdown overdue">overdue by {{ math.Abs $daysLeft }} day{{ if ne $daysLeft -1 }}s{{ end }}</span>
-            {{ else if eq $daysLeft 0 }}
-              <span class="countdown">due today</span>
-            {{ else }}
-              <span class="countdown">{{ $daysLeft }} day{{ if ne $daysLeft 1 }}s{{ end }} to go</span>
-            {{ end }}
-          </div>
-          <div class="wn-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $pct }}">
-            <span style="width: {{ $pct }}%"></span>
-          </div>
-          <div class="count">{{ .closed_issues }} of {{ $total }} issues closed ({{ $pct }}%)</div>
-        </div>
-      {{ end }}
-
-      <h2>Next up</h2>
-      {{ $todayDate := now.Format "2006-01-02" }}
-      {{ range $p.days }}{{ if eq .label "Today" }}{{ $todayDate = .date }}{{ end }}{{ end }}
-      {{ $shown := 0 }}
-      {{ range $p.days }}
-        {{ if ge .date $todayDate }}
-          {{ $open := slice }}
-          {{ range .lanes }}{{ range .issues }}{{ if not .done }}{{ $open = $open | append . }}{{ end }}{{ end }}{{ end }}
-          {{ if or $open .events }}
-            {{ $shown = add $shown 1 }}
-            <div class="wn-day">
-              <div class="wn-day-head">
-                <span>{{ .label }}</span>
-                {{ with .weather }}<span class="wx">{{ delimit .icons "" }} {{ .temp_label }}{{ with .wind_label }} · {{ . }}{{ end }}</span>{{ end }}
-              </div>
-              {{ range .events }}<span class="wn-event{{ if not .blocks }} soft{{ end }}">{{ .label }}</span>{{ end }}
-              {{ range $open }}
-                <a class="wn-card p-{{ default "none" .priority }}" href="{{ .url }}" target="_blank" rel="noopener">
-                  <span class="num">#{{ .number }}{{ with .priority }} · {{ . }}{{ end }}</span>
-                  <div class="title">{{ .title }}</div>
-                  <div class="wn-chips">
-                    {{ with .time }}<span class="wn-chip">{{ . }}</span>{{ end }}
-                    {{ with .energy }}<span class="wn-chip">{{ . }}</span>{{ end }}
-                    {{ with .weather }}{{ if ne . "any" }}<span class="wn-chip">{{ . }}</span>{{ end }}{{ end }}
-                    {{ if .blocked_parts }}<span class="wn-chip warn">blocked: parts</span>{{ end }}
-                  </div>
-                </a>
-              {{ end }}
-            </div>
-          {{ end }}
-        {{ end }}
-      {{ end }}
-      {{ if eq $shown 0 }}
-        <p class="wn-note">Nothing scheduled for the coming days.</p>
-      {{ end }}
-
-    {{ end }}
+    <div class="wn-body">
+      {{ .Content | emojify }}
+    </div>
   </section>
 {{ end }}
