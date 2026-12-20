@@ -53,6 +53,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 INBOX_SCRIPT = REPO_ROOT / "scripts" / "inbox.py"
 
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
+import mapfigure  # noqa: E402  (stdlib-only route-map figure)
 import whats_next  # noqa: E402  (stdlib-only What's Next page helpers)
 
 
@@ -1694,15 +1695,27 @@ def cmd_planner_publish(args, state):
     print(f"wrote {PLANNER_DATA_FILE} "
           f"({rendered} of {len(items)} project items in window {window_start}→{window_end})")
 
+    # Route map for the What's Next page: a committed static SVG, re-rendered
+    # only when its inputs change so the daily refresh doesn't churn it.
+    map_file = mapfigure.WHATS_NEXT_MAP
+    if whats_next.map_needs_render(prior, payload, map_file.exists()):
+        try:
+            if mapfigure.write_whats_next_map(PLANNER_DATA_FILE, map_file):
+                print(f"wrote {map_file}")
+            else:
+                print(f"no current position; removed {map_file}")
+        except Exception as e:  # never let the figure block a publish
+            print(f"planner: map render failed: {e}", file=sys.stderr)
+
     if args.commit or args.push:
-        rel = PLANNER_DATA_FILE.relative_to(REPO_ROOT)
+        paths = [str(p.relative_to(REPO_ROOT)) for p in (PLANNER_DATA_FILE, map_file)]
         cwd = str(REPO_ROOT)
-        st = subprocess.run(["git", "status", "--porcelain", str(rel)],
+        st = subprocess.run(["git", "status", "--porcelain", "--", *paths],
                             capture_output=True, text=True, cwd=cwd)
         if not st.stdout.strip():
             print("planner: no changes to commit")
             return
-        subprocess.run(["git", "add", str(rel)], check=True, cwd=cwd)
+        subprocess.run(["git", "add", "-A", "--", *paths], check=True, cwd=cwd)
         msg = "planner: refresh data/planner.json"
         subprocess.run(["git", "commit", "-m", msg], check=True, cwd=cwd)
         print(f"committed: {msg}")

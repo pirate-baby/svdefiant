@@ -62,3 +62,11 @@ def load_destination_coords(path: Path = DESTINATIONS_FILE) -> dict[str, dict]:
         return {}
     with open(path, "rb") as f:
         return tomllib.load(f).get("destinations", {})
+
+
+def map_needs_render(prior: dict | None, payload: dict, map_exists: bool) -> bool:
+    """Re-render the committed map only when its inputs change or it's missing."""
+    prior = prior or {}
+    changed = (prior.get("here"), prior.get("destinations") or []) != \
+        (payload.get("here"), payload.get("destinations") or [])
+    return changed or (bool(payload.get("here")) != map_exists)

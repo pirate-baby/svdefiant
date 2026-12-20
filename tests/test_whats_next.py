@@ -67,6 +67,23 @@ def test_destinations_follow_due_order_and_skip_uncoordinated():
     ]
 
 
+def test_map_needs_render_only_when_inputs_change():
+    here = {"name": "Annapolis", "lat": 38.97, "lon": -76.49}
+    dests = [{"name": "Solomons", "milestone": "Solomans", "lat": 38.32, "lon": -76.45}]
+    prior = {"here": here, "destinations": dests, "days": [{"date": "2026-12-19"}]}
+    same = {"here": dict(here), "destinations": list(dests), "days": []}
+    assert whats_next.map_needs_render(prior, same, map_exists=True) is False
+    assert whats_next.map_needs_render(prior, same, map_exists=False) is True
+    moved = {"here": {**here, "lat": 38.5}, "destinations": dests}
+    assert whats_next.map_needs_render(prior, moved, map_exists=True) is True
+    rerouted = {"here": here, "destinations": []}
+    assert whats_next.map_needs_render(prior, rerouted, map_exists=True) is True
+    # No position anywhere: nothing to draw, but a leftover image must be removed.
+    assert whats_next.map_needs_render({}, {"destinations": []}, map_exists=False) is False
+    assert whats_next.map_needs_render({}, {"destinations": []}, map_exists=True) is True
+    assert whats_next.map_needs_render(None, same, map_exists=False) is True
+
+
 def test_load_destination_coords(tmp_path):
     f = tmp_path / "destinations.toml"
     f.write_text('[destinations."Solomans"]\nlabel = "Solomons"\nlat = 38.32\nlon = -76.45\n'

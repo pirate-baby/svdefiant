@@ -11,7 +11,7 @@ Standard library only.
 
     mapfigure.py render --here 38.97,-76.49,Annapolis \
         --dest 38.78,-76.22,"St. Michaels" --out map.svg
-    mapfigure.py whats-next   # data/planner.json → assets/generated/whats-next-map.svg
+    mapfigure.py whats-next   # data/planner.json → assets/figures/whats-next-map.svg
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ WATER = "#aad3df"
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PLANNER_FILE = REPO_ROOT / "data" / "planner.json"
-WHATS_NEXT_MAP = REPO_ROOT / "assets" / "generated" / "whats-next-map.svg"
+WHATS_NEXT_MAP = REPO_ROOT / "assets" / "figures" / "whats-next-map.svg"
 
 TileFetcher = Callable[[int, int, int], "bytes | None"]
 

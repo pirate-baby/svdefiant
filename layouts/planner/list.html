@@ -93,7 +93,7 @@
     {{ else }}
 
       <h2>Where we're headed</h2>
-      {{ $map := resources.Get "generated/whats-next-map.svg" }}
+      {{ $map := resources.Get "figures/whats-next-map.svg" }}
       {{ if and $map $p.here }}
         <figure class="wn-map">
           <img src="{{ $map.RelPermalink }}" width="800" height="450" loading="lazy" decoding="async"
