@@ -1,8 +1,14 @@
 """Guards that the Claude Code preview config matches docker-compose.yml."""
 
 import json
+import os
 import re
+import shlex
+import stat
+import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -30,14 +36,6 @@ def test_launch_config_runs_blog_service_on_published_port():
 
 
 # --- Factory demo preview (.factory/preview.yaml, see GitFury docs/previews.md) ---
-
-import os
-import shlex
-import stat
-import subprocess
-
-import pytest
-
 
 def _factory_preview() -> dict:
     """Flat `key: value` entries of .factory/preview.yaml (no YAML lib here)."""
