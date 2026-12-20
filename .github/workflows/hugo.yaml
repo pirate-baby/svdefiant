@@ -41,6 +41,13 @@ jobs:
           hugo-version: '0.147.0'
           extended: true
 
+      # Static route map for the What's Next page (stdlib Python; fetches OSM
+      # tiles at build time). Never blocks the deploy: the page falls back to
+      # a note when the image is missing.
+      - name: Render What's Next map
+        continue-on-error: true
+        run: python3 scripts/mapfigure.py whats-next
+
       - name: Build
         env:
           HUGO_ENVIRONMENT: production

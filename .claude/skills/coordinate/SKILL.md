@@ -12,7 +12,7 @@ This is **not** a once-per-sprint ritual. Run it whenever the picture changes �
 ## Mental model
 
 - **Long horizon = milestones.** GitHub milestones (`Day Sails`, `Solomans`, `St. Michaels`, `NY`, `Annapolis`, `ICW Norfolk`, `Blue Water`) carry the multi-week goals. They are the only "where are we headed" container.
-- **Short horizon = Target date.** Each issue's per-issue Target date is the only thing that determines what shows on the planner page. There is no iteration container.
+- **Short horizon = Target date.** Each issue's per-issue Target date is the only thing that determines what shows in the "Next up" list on the public What's Next page (/planner/). There is no iteration container.
 - **The bench.** Issues with priority + system + estimate but no Target date are the candidate pool — pulled in as window slots open.
 - **The deep backlog.** Issues with Target dates far in the future (months / years out) are deliberate long-horizon scheduling, not stale data. The refit captures *everything* — some of it the user won't get to for years. Move these freely when there's a reason (pull forward into capacity, push back when something slips, milestone reshuffle), but don't churn dates that are working fine just to "tidy up."
 
@@ -127,7 +127,7 @@ The CLI reads the field back from GitHub after the mutation and exits non-zero i
 defiant planner publish --push
 ```
 
-This rebuilds `data/planner.json` from the now-updated Target dates and pushes; CI rebuilds the public planner page.
+This rebuilds `data/planner.json` from the now-updated Target dates (plus the boat's current location, the open milestones' route-map destinations from `data/destinations.toml`, and the next milestone) and pushes; CI rebuilds the public What's Next page, including its route map.
 
 ### 7. Final report
 
@@ -146,4 +146,4 @@ Include a "Receipts" subsection listing the `task day` JSON receipt for every mo
 
 - `defiant weather` includes tides when underway and skips them otherwise — agent doesn't reason about that.
 - Marine wave data isn't available inland; the CLI sets a `marine_note` when it falls back. Treat as "wave unknown" not "calm".
-- The public planner page only renders items dated inside the rolling window — it is operational, not a backlog browser. To see slipped or unscheduled work, use `defiant task list --overdue` / `--unscheduled`. To see the deep backlog, use the GitHub Project directly.
+- The public What's Next page only lists open items dated from today to the end of the rolling window — it is operational, not a backlog browser. To see slipped or unscheduled work, use `defiant task list --overdue` / `--unscheduled`. To see the deep backlog, use the GitHub Project directly.

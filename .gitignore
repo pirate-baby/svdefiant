@@ -17,3 +17,6 @@ __pycache__/
 secrets/
 .env
 .env.*
+
+# Build-time figures (scripts/mapfigure.py, run by the Pages workflow)
+/assets/generated/

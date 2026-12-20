@@ -1,322 +1,177 @@
 {{ define "main" }}
   {{ $p := .Site.Data.planner }}
-  {{ $dayCount := 7 }}
-  {{ with $p }}{{ $dayCount = len .days }}{{ end }}
   <style>
-    .planner-section { max-width: 100%; padding: 1.5rem 1rem 3rem; }
-    .planner-section header { max-width: 1100px; margin: 0 auto 1rem; }
-    .planner-section h1 {
+    .wn-section { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    .wn-section h1 {
       font-size: 1.9rem; font-weight: 800; line-height: 1.1;
       color: var(--g-h-color, #334155); margin: 0;
     }
-    :is(.dark) .planner-section h1 { color: #e2e8f0; }
-    .planner-meta {
-      margin-top: 0.35rem; font-size: 0.85rem; color: #64748b;
+    :is(.dark) .wn-section h1 { color: #e2e8f0; }
+    .wn-section h2 {
+      font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      color: #475569; margin: 1.75rem 0 0.6rem;
     }
-    :is(.dark) .planner-meta { color: #94a3b8; }
-    .planner-meta .stale { color: #b45309; }
-    :is(.dark) .planner-meta .stale { color: #fbbf24; }
+    :is(.dark) .wn-section h2 { color: #94a3b8; }
+    .wn-meta { margin-top: 0.35rem; font-size: 0.85rem; color: #64748b; }
+    :is(.dark) .wn-meta { color: #94a3b8; }
+    .wn-note { padding: 1rem; color: #64748b; font-size: 0.9rem; text-align: center;
+      border: 1px dashed #cbd5e1; border-radius: 0.4rem; }
+    :is(.dark) .wn-note { color: #94a3b8; border-color: #334155; }
 
-    .planner-scroll { overflow-x: auto; padding-bottom: 0.75rem; }
-    .planner-grid {
-      display: grid;
-      grid-template-columns: 7.5rem repeat({{ $dayCount }}, minmax(11rem, 1fr));
-      gap: 1px;
-      background: #e2e8f0;
-      border: 1px solid #e2e8f0;
-      border-radius: 0.4rem;
-      overflow: hidden;
-      min-width: 70rem;
-    }
-    :is(.dark) .planner-grid { background: #1f2937; border-color: #1f2937; }
+    /* route map figure */
+    .wn-map { margin: 0; }
+    .wn-map img { width: 100%; height: auto; border-radius: 0.4rem; border: 1px solid #e2e8f0; display: block; }
+    :is(.dark) .wn-map img { border-color: #1f2937; }
+    .wn-map figcaption { margin-top: 0.4rem; font-size: 0.85rem; color: #475569; }
+    :is(.dark) .wn-map figcaption { color: #cbd5e1; }
+    .wn-map ol { display: inline; padding: 0; margin: 0; list-style: none; }
+    .wn-map ol li { display: inline; }
+    .wn-map ol li + li::before { content: " → "; color: #94a3b8; }
 
-    .planner-cell { background: #fff; padding: 0.5rem 0.55rem; min-height: 3rem; }
-    :is(.dark) .planner-cell { background: #0f172a; }
-    .planner-cell.today { background: #fefce8; }
-    :is(.dark) .planner-cell.today { background: #1f2010; }
-    .planner-cell.blocked { background: repeating-linear-gradient(
-      135deg, #f8fafc, #f8fafc 6px, #eef2f6 6px, #eef2f6 12px); }
-    :is(.dark) .planner-cell.blocked { background: repeating-linear-gradient(
-      135deg, #0f172a, #0f172a 6px, #14213a 6px, #14213a 12px); }
+    /* next milestone tile */
+    .wn-milestone { border: 1px solid #e2e8f0; border-radius: 0.4rem; padding: 0.9rem 1rem; background: #fff; }
+    :is(.dark) .wn-milestone { background: #0f172a; border-color: #1f2937; }
+    .wn-milestone .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; }
+    .wn-milestone .title { font-size: 1.25rem; font-weight: 800; color: #1e293b; text-decoration: none; }
+    :is(.dark) .wn-milestone .title { color: #e2e8f0; }
+    .wn-milestone .due { font-size: 0.85rem; color: #64748b; }
+    :is(.dark) .wn-milestone .due { color: #94a3b8; }
+    .wn-milestone .countdown { margin-left: auto; font-weight: 700; color: #1e3a8a; font-variant-numeric: tabular-nums; }
+    :is(.dark) .wn-milestone .countdown { color: #93c5fd; }
+    .wn-milestone .countdown.overdue { color: #b91c1c; }
+    :is(.dark) .wn-milestone .countdown.overdue { color: #fca5a5; }
+    .wn-bar { margin-top: 0.6rem; height: 0.6rem; border-radius: 0.3rem; background: #e2e8f0; overflow: hidden; }
+    :is(.dark) .wn-bar { background: #1f2937; }
+    .wn-bar > span { display: block; height: 100%; background: #2563eb; }
+    .wn-milestone .count { margin-top: 0.35rem; font-size: 0.8rem; color: #475569; font-variant-numeric: tabular-nums; }
+    :is(.dark) .wn-milestone .count { color: #cbd5e1; }
 
-    .planner-day-head {
-      font-weight: 700; font-size: 0.85rem; color: #1e293b;
-      background: #cbd5e1;
-      border-bottom: 1px solid #94a3b8;
-    }
-    :is(.dark) .planner-day-head { color: #e2e8f0; background: #1e293b; border-color: #334155; }
-    .planner-day-head .date { font-weight: 500; color: #475569; font-size: 0.75rem; display:block; }
-    :is(.dark) .planner-day-head .date { color: #94a3b8; }
-    .planner-day-head.today { background: #fef9c3; }
-    :is(.dark) .planner-day-head.today { background: #2a2810; }
-    .planner-wx { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin-top: 0.25rem; font-size: 0.75rem; font-weight: 500; color: #475569; }
-    :is(.dark) .planner-wx { color: #cbd5e1; }
-    .planner-wx .icons {
-      font-size: 0.95rem; line-height: 1; letter-spacing: 0.05em;
-      cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><text y="22" font-size="22">%E2%9B%B5</text></svg>') 14 14, pointer;
-    }
-    .planner-wx a.icons { text-decoration: none; }
-    .planner-wx a.icons:hover { filter: brightness(0.85); }
-    .planner-wx .temp { font-variant-numeric: tabular-nums; }
-    .planner-wx .wind { width: 100%; font-size: 0.7rem; font-weight: 500; color: #64748b; font-variant-numeric: tabular-nums; }
-    :is(.dark) .planner-wx .wind { color: #94a3b8; }
-
-    .planner-event {
-      display: block; font-size: 0.72rem; margin-top: 0.2rem;
-      padding: 0.1rem 0.35rem; border-radius: 0.25rem;
-      background: #fde68a; color: #78350f;
-    }
-    :is(.dark) .planner-event { background: #422006; color: #fde68a; }
-    .planner-event.soft { background: #e0e7ff; color: #3730a3; }
-    :is(.dark) .planner-event.soft { background: #1e1b4b; color: #c7d2fe; }
-
-    .planner-corner, .planner-lane-name {
-      font-size: 0.78rem; font-weight: 600;
-      text-transform: uppercase; letter-spacing: 0.04em;
-      display: flex; align-items: center;
-    }
-    .planner-lane-name { background: #f8fafc; color: #475569; }
-    :is(.dark) .planner-lane-name { background: #0b1220; color: #94a3b8; }
-    .planner-corner {
-      background: #cbd5e1; color: #1e293b;
-      border-right: 1px solid #94a3b8; border-bottom: 1px solid #94a3b8;
-    }
-    :is(.dark) .planner-corner {
-      background: #1e293b; color: #e2e8f0; border-color: #334155;
-    }
-
-    .planner-card {
-      display: block;
-      padding: 0.4rem 0.55rem;
-      border-radius: 0.3rem;
-      background: #f1f5f9;
-      margin-bottom: 0.35rem;
-      text-decoration: none;
-      color: inherit;
-      border-left: 3px solid #94a3b8;
-    }
-    :is(.dark) .planner-card { background: #111827; border-left-color: #475569; }
-    .planner-card:hover { background: #e2e8f0; }
-    :is(.dark) .planner-card:hover { background: #1f2937; }
-    .planner-card.p-p0 { border-left-color: #b91c1c; }
-    .planner-card.p-p1 { border-left-color: #ea580c; }
-    .planner-card.p-p2 { border-left-color: #ca8a04; }
-    .planner-card.p-p3 { border-left-color: #16a34a; }
-
-    .planner-card.done { opacity: 0.55; border-left-color: #94a3b8; }
-    :is(.dark) .planner-card.done { border-left-color: #475569; }
-    .planner-card.done .title { text-decoration: line-through; }
-    .planner-card.done:hover { opacity: 0.85; }
-
-    .planner-card .num { font-size: 0.7rem; color: #64748b; font-weight: 600; }
-    :is(.dark) .planner-card .num { color: #94a3b8; }
-    .planner-card .title {
-      font-size: 0.88rem; font-weight: 600; line-height: 1.2;
-      color: #1e293b; margin: 0.1rem 0 0.3rem;
-    }
-    :is(.dark) .planner-card .title { color: #e2e8f0; }
-    .planner-chips { display: flex; flex-wrap: wrap; gap: 0.2rem; }
-    .planner-chip {
-      font-size: 0.65rem; padding: 0.05rem 0.35rem; border-radius: 0.2rem;
-      background: #cbd5e1; color: #334155; line-height: 1.4;
-    }
-    :is(.dark) .planner-chip { background: #334155; color: #cbd5e1; }
-    .planner-chip.warn { background: #fed7aa; color: #7c2d12; }
-    :is(.dark) .planner-chip.warn { background: #431407; color: #fed7aa; }
-
-    .planner-empty { padding: 2rem 0; color: #64748b; text-align: center; }
-    :is(.dark) .planner-empty { color: #94a3b8; }
-
-    /* mobile */
-    .planner-mobile { display: none; }
-    .planner-mobile .day {
-      border: 1px solid #e2e8f0; border-radius: 0.4rem;
-      margin-bottom: 0.5rem; background: #fff; overflow: hidden;
-    }
-    :is(.dark) .planner-mobile .day { background: #0f172a; border-color: #1f2937; }
-    .planner-mobile .day.today > summary { background: #fef9c3; }
-    :is(.dark) .planner-mobile .day.today > summary { background: #2a2810; }
-    .planner-mobile .day.blocked > summary { background: repeating-linear-gradient(
-      135deg, #f8fafc, #f8fafc 6px, #eef2f6 6px, #eef2f6 12px); }
-    :is(.dark) .planner-mobile .day.blocked > summary { background: repeating-linear-gradient(
-      135deg, #0f172a, #0f172a 6px, #14213a 6px, #14213a 12px); }
-    .planner-mobile summary {
-      list-style: none; cursor: pointer; padding: 0.7rem 0.85rem;
-      display: flex; align-items: center; gap: 0.6rem;
-      font-weight: 700; color: #1e293b;
-    }
-    :is(.dark) .planner-mobile summary { color: #e2e8f0; }
-    .planner-mobile summary::-webkit-details-marker { display: none; }
-    .planner-mobile summary::after {
-      content: "▸"; margin-left: auto; transition: transform 0.15s;
-      color: #94a3b8; font-weight: 400;
-    }
-    .planner-mobile .day[open] > summary::after { transform: rotate(90deg); }
-    .planner-mobile .sm-meta { font-size: 0.8rem; font-weight: 500; color: #64748b; }
-    :is(.dark) .planner-mobile .sm-meta { color: #94a3b8; }
-    .planner-mobile .sm-count {
-      font-size: 0.7rem; padding: 0.1rem 0.4rem; border-radius: 0.7rem;
-      background: #cbd5e1; color: #334155; font-weight: 600;
-    }
-    :is(.dark) .planner-mobile .sm-count { background: #334155; color: #cbd5e1; }
-    .planner-mobile .sm-body { padding: 0.5rem 0.85rem 0.85rem; border-top: 1px solid #e2e8f0; }
-    :is(.dark) .planner-mobile .sm-body { border-color: #1f2937; }
-    .planner-mobile .sm-events { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.5rem; }
-    .planner-mobile .sm-wind { font-size: 0.75rem; color: #64748b; margin-bottom: 0.5rem; font-variant-numeric: tabular-nums; }
-    :is(.dark) .planner-mobile .sm-wind { color: #94a3b8; }
-    .planner-mobile .sm-lane {
-      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.05em; color: #475569; margin: 0.6rem 0 0.3rem;
-    }
-    :is(.dark) .planner-mobile .sm-lane { color: #94a3b8; }
-    .planner-mobile .sm-empty { padding: 0.4rem 0; color: #94a3b8; font-size: 0.85rem; font-style: italic; }
-
-    @media (max-width: 720px) {
-      .planner-scroll { display: none; }
-      .planner-mobile { display: block; max-width: 100%; }
-      .planner-section header, .planner-unscheduled { padding: 0 0.25rem; }
-    }
+    /* next up list */
+    .wn-day { margin-bottom: 1rem; }
+    .wn-day-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; font-weight: 700; color: #1e293b; margin-bottom: 0.35rem; }
+    :is(.dark) .wn-day-head { color: #e2e8f0; }
+    .wn-day-head .wx { font-weight: 500; font-size: 0.8rem; color: #64748b; }
+    :is(.dark) .wn-day-head .wx { color: #94a3b8; }
+    .wn-event { display: inline-block; font-size: 0.72rem; padding: 0.1rem 0.4rem; border-radius: 0.25rem;
+      background: #fde68a; color: #78350f; margin: 0 0.25rem 0.35rem 0; }
+    :is(.dark) .wn-event { background: #422006; color: #fde68a; }
+    .wn-event.soft { background: #e0e7ff; color: #3730a3; }
+    :is(.dark) .wn-event.soft { background: #1e1b4b; color: #c7d2fe; }
+    .wn-card { display: block; padding: 0.45rem 0.6rem; border-radius: 0.3rem; background: #f1f5f9;
+      margin-bottom: 0.35rem; text-decoration: none; color: inherit; border-left: 3px solid #94a3b8; }
+    :is(.dark) .wn-card { background: #111827; border-left-color: #475569; }
+    .wn-card:hover { background: #e2e8f0; }
+    :is(.dark) .wn-card:hover { background: #1f2937; }
+    .wn-card.p-p0 { border-left-color: #b91c1c; }
+    .wn-card.p-p1 { border-left-color: #ea580c; }
+    .wn-card.p-p2 { border-left-color: #ca8a04; }
+    .wn-card.p-p3 { border-left-color: #16a34a; }
+    .wn-card .num { font-size: 0.7rem; color: #64748b; font-weight: 600; }
+    :is(.dark) .wn-card .num { color: #94a3b8; }
+    .wn-card .title { font-size: 0.92rem; font-weight: 600; line-height: 1.25; color: #1e293b; margin: 0.1rem 0 0.3rem; }
+    :is(.dark) .wn-card .title { color: #e2e8f0; }
+    .wn-chips { display: flex; flex-wrap: wrap; gap: 0.2rem; }
+    .wn-chip { font-size: 0.65rem; padding: 0.05rem 0.35rem; border-radius: 0.2rem; background: #cbd5e1; color: #334155; line-height: 1.4; }
+    :is(.dark) .wn-chip { background: #334155; color: #cbd5e1; }
+    .wn-chip.warn { background: #fed7aa; color: #7c2d12; }
+    :is(.dark) .wn-chip.warn { background: #431407; color: #fed7aa; }
   </style>
 
-  <section class="planner-section">
+  <section class="wn-section">
     <header>
-      <h1>This Week</h1>
-      {{ if and $p $p.days }}
-        {{ $first := index $p.days 0 }}
-        {{ $last := index $p.days (sub (len $p.days) 1) }}
-        <div class="planner-meta">
-          {{ $first.date }} → {{ $last.date }}
-          · refreshed {{ dateFormat "Jan 2 15:04 MST" $p.generated_at }}
+      <h1>What's Next</h1>
+      {{ with $p }}
+        <div class="wn-meta">
+          {{ with .here }}{{ with .name }}Currently at {{ . }} · {{ end }}{{ end }}
+          refreshed {{ dateFormat "Jan 2 15:04 MST" .generated_at }}
         </div>
       {{ end }}
     </header>
 
     {{ if not $p }}
-      <p class="planner-empty">No plan published yet. Run <code>defiant planner publish --push</code>.</p>
+      <p class="wn-note">No plan published yet. Run <code>defiant planner publish --push</code>.</p>
     {{ else }}
-      <div class="planner-scroll">
-        <div class="planner-grid">
-          <div class="planner-cell planner-corner">System</div>
-          {{ range $p.days }}
-            {{ $isToday := eq .label "Today" }}
-            {{ $blocked := false }}
-            {{ range .events }}{{ if .blocks }}{{ $blocked = true }}{{ end }}{{ end }}
-            <div class="planner-cell planner-day-head{{ if $isToday }} today{{ end }}{{ if $blocked }} blocked{{ end }}">
-              {{ .label }}
-              <span class="date">{{ dateFormat "Jan 2" .date }}</span>
-              {{ with .weather }}
-                {{ $alert := index .alerts 0 }}
-                <div class="planner-wx">
-                  {{ if $alert }}
-                    <a class="icons" href="{{ $alert.url }}" target="_blank" rel="noopener"
-                       title="⛵">{{ delimit .icons "" }}</a>
-                  {{ else }}
-                    <span class="icons" title="⛵">{{ delimit .icons "" }}</span>
-                  {{ end }}
-                  <span class="temp">{{ .temp_label }}</span>
-                  {{ with .wind_label }}<span class="wind">{{ . }}</span>{{ end }}
-                </div>
-              {{ end }}
-              {{ range .events }}
-                <span class="planner-event{{ if not .blocks }} soft{{ end }}">{{ .label }}</span>
-              {{ end }}
-            </div>
-          {{ end }}
 
-          {{ $lanesUsed := slice }}
-          {{ range $p.lane_order }}
-            {{ $lane := . }}
-            {{ $hasAny := false }}
-            {{ range $p.days }}
-              {{ range .lanes }}{{ if eq .system $lane }}{{ $hasAny = true }}{{ end }}{{ end }}
-            {{ end }}
-            {{ if $hasAny }}
-              {{ $lanesUsed = $lanesUsed | append $lane }}
-            {{ end }}
+      <h2>Where we're headed</h2>
+      {{ $map := resources.Get "generated/whats-next-map.svg" }}
+      {{ if and $map $p.here }}
+        <figure class="wn-map">
+          <img src="{{ $map.RelPermalink }}" width="800" height="450" loading="lazy" decoding="async"
+               alt="Map of the boat's current position and upcoming destinations">
+          {{ with $p.destinations }}
+            <figcaption>
+              <ol>
+                <li>{{ default "Here" $p.here.name }}</li>
+                {{ range . }}<li>{{ .name }}</li>{{ end }}
+              </ol>
+            </figcaption>
           {{ end }}
+        </figure>
+      {{ else }}
+        <p class="wn-note">Route map unavailable — no current position published yet.</p>
+      {{ end }}
 
-          {{ range $lanesUsed }}
-            {{ $lane := . }}
-            <div class="planner-cell planner-lane-name">{{ $lane }}</div>
-            {{ range $p.days }}
-              {{ $isToday := eq .label "Today" }}
-              {{ $blocked := false }}
-              {{ range .events }}{{ if .blocks }}{{ $blocked = true }}{{ end }}{{ end }}
-              {{ $cellIssues := slice }}
-              {{ range .lanes }}
-                {{ if eq .system $lane }}
-                  {{ $cellIssues = .issues }}
-                {{ end }}
-              {{ end }}
-              <div class="planner-cell{{ if $isToday }} today{{ end }}{{ if $blocked }} blocked{{ end }}">
-                {{ range $cellIssues }}
-                  <a class="planner-card p-{{ default "none" .priority }}{{ if .done }} done{{ end }}" href="{{ .url }}" target="_blank" rel="noopener">
-                    <span class="num">#{{ .number }}{{ with .priority }} · {{ . }}{{ end }}</span>
-                    <div class="title">{{ .title }}</div>
-                    <div class="planner-chips">
-                      {{ with .time }}<span class="planner-chip">{{ . }}</span>{{ end }}
-                      {{ with .energy }}<span class="planner-chip">{{ . }}</span>{{ end }}
-                      {{ with .weather }}{{ if ne . "any" }}<span class="planner-chip">{{ . }}</span>{{ end }}{{ end }}
-                      {{ if .blocked_parts }}<span class="planner-chip warn">blocked: parts</span>{{ end }}
-                    </div>
-                  </a>
-                {{ end }}
-              </div>
+      {{ with $p.next_milestone }}
+        {{ $due := time .due_on }}
+        {{ $daysLeft := int (math.Ceil (div (float (sub $due.Unix now.Unix)) 86400)) }}
+        {{ $total := int (add .open_issues .closed_issues) }}
+        {{ $pct := 0 }}
+        {{ if gt $total 0 }}{{ $pct = int (div (mul .closed_issues 100) $total) }}{{ end }}
+        <h2>Next milestone</h2>
+        <div class="wn-milestone">
+          <div class="head">
+            <a class="title" href="{{ .url }}" target="_blank" rel="noopener">{{ .title }}</a>
+            <span class="due">due {{ dateFormat "Mon Jan 2, 2006" $due }}</span>
+            {{ if lt $daysLeft 0 }}
+              <span class="countdown overdue">overdue by {{ math.Abs $daysLeft }} day{{ if ne $daysLeft -1 }}s{{ end }}</span>
+            {{ else if eq $daysLeft 0 }}
+              <span class="countdown">due today</span>
+            {{ else }}
+              <span class="countdown">{{ $daysLeft }} day{{ if ne $daysLeft 1 }}s{{ end }} to go</span>
             {{ end }}
-          {{ end }}
-
-          {{ if not $lanesUsed }}
-            <div class="planner-cell" style="grid-column: 2 / -1; text-align:center; color:#64748b;">
-              Nothing scheduled to specific days yet.
-            </div>
-          {{ end }}
+          </div>
+          <div class="wn-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $pct }}">
+            <span style="width: {{ $pct }}%"></span>
+          </div>
+          <div class="count">{{ .closed_issues }} of {{ $total }} issues closed ({{ $pct }}%)</div>
         </div>
-      </div>
+      {{ end }}
 
-      <div class="planner-mobile">
-        {{ range $p.days }}
-          {{ $isToday := eq .label "Today" }}
-          {{ $blocked := false }}
-          {{ range .events }}{{ if .blocks }}{{ $blocked = true }}{{ end }}{{ end }}
-          <details class="day{{ if $isToday }} today{{ end }}{{ if $blocked }} blocked{{ end }}"{{ if $isToday }} open{{ end }}>
-            <summary>
-              <span>{{ .label }} <span class="sm-meta">· {{ dateFormat "Jan 2" .date }}</span></span>
-              {{ with .weather }}
-                <span class="sm-meta">{{ delimit .icons "" }} {{ .temp_label }}</span>
-              {{ end }}
-              <span class="sm-count">{{ .task_count }}</span>
-            </summary>
-            <div class="sm-body">
-              {{ with .events }}
-                <div class="sm-events">
-                  {{ range . }}
-                    <span class="planner-event{{ if not .blocks }} soft{{ end }}">{{ .label }}</span>
-                  {{ end }}
-                </div>
-              {{ end }}
-              {{ with .weather }}{{ with .wind_label }}<div class="sm-wind">{{ . }}</div>{{ end }}{{ end }}
-              {{ if not .lanes }}
-                <div class="sm-empty">Nothing scheduled.</div>
-              {{ end }}
-              {{ range .lanes }}
-                <div class="sm-lane">{{ .system }}</div>
-                {{ range .issues }}
-                  <a class="planner-card p-{{ default "none" .priority }}{{ if .done }} done{{ end }}" href="{{ .url }}" target="_blank" rel="noopener">
-                    <span class="num">#{{ .number }}{{ with .priority }} · {{ . }}{{ end }}</span>
-                    <div class="title">{{ .title }}</div>
-                    <div class="planner-chips">
-                      {{ with .time }}<span class="planner-chip">{{ . }}</span>{{ end }}
-                      {{ with .energy }}<span class="planner-chip">{{ . }}</span>{{ end }}
-                      {{ with .weather }}{{ if ne . "any" }}<span class="planner-chip">{{ . }}</span>{{ end }}{{ end }}
-                      {{ if .blocked_parts }}<span class="planner-chip warn">blocked: parts</span>{{ end }}
-                    </div>
-                  </a>
-                {{ end }}
+      <h2>Next up</h2>
+      {{ $todayDate := now.Format "2006-01-02" }}
+      {{ range $p.days }}{{ if eq .label "Today" }}{{ $todayDate = .date }}{{ end }}{{ end }}
+      {{ $shown := 0 }}
+      {{ range $p.days }}
+        {{ if ge .date $todayDate }}
+          {{ $open := slice }}
+          {{ range .lanes }}{{ range .issues }}{{ if not .done }}{{ $open = $open | append . }}{{ end }}{{ end }}{{ end }}
+          {{ if or $open .events }}
+            {{ $shown = add $shown 1 }}
+            <div class="wn-day">
+              <div class="wn-day-head">
+                <span>{{ .label }}</span>
+                {{ with .weather }}<span class="wx">{{ delimit .icons "" }} {{ .temp_label }}{{ with .wind_label }} · {{ . }}{{ end }}</span>{{ end }}
+              </div>
+              {{ range .events }}<span class="wn-event{{ if not .blocks }} soft{{ end }}">{{ .label }}</span>{{ end }}
+              {{ range $open }}
+                <a class="wn-card p-{{ default "none" .priority }}" href="{{ .url }}" target="_blank" rel="noopener">
+                  <span class="num">#{{ .number }}{{ with .priority }} · {{ . }}{{ end }}</span>
+                  <div class="title">{{ .title }}</div>
+                  <div class="wn-chips">
+                    {{ with .time }}<span class="wn-chip">{{ . }}</span>{{ end }}
+                    {{ with .energy }}<span class="wn-chip">{{ . }}</span>{{ end }}
+                    {{ with .weather }}{{ if ne . "any" }}<span class="wn-chip">{{ . }}</span>{{ end }}{{ end }}
+                    {{ if .blocked_parts }}<span class="wn-chip warn">blocked: parts</span>{{ end }}
+                  </div>
+                </a>
               {{ end }}
             </div>
-          </details>
+          {{ end }}
         {{ end }}
-      </div>
+      {{ end }}
+      {{ if eq $shown 0 }}
+        <p class="wn-note">Nothing scheduled for the coming days.</p>
+      {{ end }}
 
     {{ end }}
   </section>
